@@ -1,0 +1,85 @@
+
+name: Monthly Koodo Sync and Deploy
+
+on:
+  schedule:
+    # Every month on the 1st at 10:00 AM IST
+    - cron: "30 4 1 * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: koodo-pages
+  cancel-in-progress: true
+
+jobs:
+  update-build-deploy:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      # 1. Checkout your fork
+      - name: Checkout your fork
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+
+      # 2. Fetch and merge official Koodo updates
+      - name: Sync official Koodo repository
+        run: |
+          git remote add upstream https://github.com/koodo-reader/koodo-reader.git
+          git fetch upstream dev
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git merge --no-edit upstream/dev
+
+      # 3. Install Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+
+      # 4. Setup Yarn Classic
+      - name: Setup Yarn
+        run: |
+          corepack enable
+          corepack prepare yarn@1.22.22 --activate
+
+      # 5. Install dependencies
+      # Skip desktop-specific postinstall scripts
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --ignore-scripts
+
+      # 6. Build the web application
+      - name: Build Koodo Reader
+        run: yarn build
+
+      # 7. Push synchronized source to your fork
+      - name: Push updated source
+        run: git push origin HEAD:dev
+
+      # 8. Configure GitHub Pages
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      # 9. Upload website files
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+
+      # 10. Deploy website
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
