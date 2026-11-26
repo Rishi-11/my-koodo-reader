@@ -2573,6 +2573,11 @@ export const isStartFromEvenSupported = (book: Book) => {
 };
 // PDF（原始版式）、漫画（CB 系列）、PPTX/PPT、XPS、OXPS、DjVu、OFD 共用多 iframe 分页结构
 export const isPaginatedBook = (book: Book) => {
+  // The reader can call this while currentBook is still an empty object.
+  // Treat an unloaded or malformed book as non-paginated instead of throwing.
+  if (!book || typeof book.format !== "string" || !book.format) {
+    return false;
+  }
   return (
     isReadingRawPDF(book) ||
     book.format.startsWith("CB") ||
