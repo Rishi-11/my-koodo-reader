@@ -56,6 +56,7 @@ export const supportedFormats = [
   ".rtf",
   ".md",
   ".fb2",
+  ".umd",
   ".chm",
   ".cbz",
   ".cbt",
@@ -2549,12 +2550,14 @@ export const isReadingRawPDF = (book: Book) => {
     !ConfigService.getAllListConfig("convertPDFBooks").includes(book.key)
   );
 };
+// 固定版式的 EPUB/MOBI/AZW3/AZW 与图片型 UMD 共用同一套多 iframe 分页渲染
 export const isFixedLayoutComic = (book: Book) => {
   return (
     (book.format === "EPUB" ||
       book.format === "MOBI" ||
       book.format === "AZW3" ||
-      book.format === "AZW") &&
+      book.format === "AZW" ||
+      book.format === "UMD") &&
     book.layout === "pre-paginated"
   );
 };
